@@ -10,7 +10,7 @@ export const DashboardContainer = styled.div`
   padding: 6rem 1rem 2rem 1rem;
   display: flex;
   flex-direction: column;
-  align-items: center; /* Garante a simetria central de todos os elementos */
+  align-items: center; 
   overflow-x: hidden; 
 
   h1 {
@@ -44,21 +44,21 @@ export const TabsContainer = styled.div`
   border-radius: 16px;
   width: 100%;
   max-width: 1200px;
-  min-width: 1200px; /* Força a não encolher em telas grandes */
+  min-width: 1200px; 
   
   @media (max-width: 1250px) {
     max-width: 900px;
-    min-width: 900px /* No celular/tablet ele se adapta normalmente */
+    min-width: 900px; 
   }
 
   @media (max-width: 900px) {
     max-width: 500px;
-    min-width: 500px /* No celular/tablet ele se adapta normalmente */
+    min-width: 500px; 
   }
 
   @media (max-width: 550px) {
     max-width: 200px;
-    min-width: 200px /* No celular/tablet ele se adapta normalmente */
+    min-width: 200px; 
   }
 `;
 
@@ -81,7 +81,7 @@ export const TabButton = styled.button<{ active: boolean }>`
   }
 
   @media (max-width: 768px) {
-    flex: 1 1 calc(50% - 1rem); /* No celular, as abas dividem o espaço */
+    flex: 1 1 calc(50% - 1rem); 
     justify-content: center;
     font-size: 0.9rem;
     padding: 0.6rem;
@@ -136,11 +136,10 @@ export const SearchInputBar = styled.input`
 // FORMULÁRIOS
 // ==========================================
 
-
 export const ProductForm = styled.form`
   width: 100%;
   max-width: 1200px;
-  min-width: 1200px; /* Força o formulário a ter o mesmo tamanho do Catálogo */
+  min-width: 1200px; 
   padding: 2rem;
   border-radius: 16px;
   background: white;
@@ -152,7 +151,6 @@ export const ProductForm = styled.form`
     padding-bottom: 1rem; 
   }
 
-  /* Truque responsivo: Força as divs com display flex inline a empilharem no celular */
   div[style*="display: flex"] {
     @media (max-width: 768px) {
       flex-direction: column !important;
@@ -162,15 +160,13 @@ export const ProductForm = styled.form`
   }
 
   @media (max-width: 1250px) {
-    min-width: 100%; /* Desliga a força bruta em telas menores */
+    min-width: 100%; 
   }
   
   @media (max-width: 768px) {
     padding: 1.5rem;
   }
 `;
-
-
 
 export const FormGroup = styled.div`
   margin-bottom: 1.2rem;
@@ -236,7 +232,7 @@ export const SaveButton = styled.button`
 
 export const ProductList = styled.div`
   width: 100%;
-  max-width: 1200px; /* Simetria com as abas e formulário */
+  max-width: 1200px; 
   display: flex; 
   flex-direction: column;
 `;
@@ -249,7 +245,7 @@ export const Table = styled.table`
   box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
   display: flex; 
   flex-direction: column; 
-  max-height: 65vh; /* Se adapta a qualquer tela sem cortar */
+  max-height: 65vh; 
   overflow: hidden; 
 
   thead { 
@@ -305,7 +301,6 @@ export const Table = styled.table`
     background: #f0f0f0; 
   }
 
-  /* Responsividade da tabela para mobile */
   @media (max-width: 768px) {
     max-height: 60vh;
     th, td {
@@ -349,7 +344,7 @@ export const EditButton = styled.button`
 `;
 
 // ==========================================
-// VARIANTES
+// VARIANTES E MÍDIAS DA HOME
 // ==========================================
 
 export const VariantsSection = styled.div`
@@ -359,14 +354,8 @@ export const VariantsSection = styled.div`
   border-radius: 12px; 
   border: 1px solid #e9ecef;
   
-  h4 { 
-    margin-bottom: 15px; 
-    color: #444; 
-  }
-
-  @media (max-width: 768px) {
-    padding: 1rem;
-  }
+  h4 { margin-bottom: 15px; color: #444; }
+  @media (max-width: 768px) { padding: 1rem; }
 `;
 
 export const AddVariantButton = styled.button`
@@ -388,56 +377,69 @@ export const AddVariantButton = styled.button`
 `;
 
 export const VariantList = styled.ul`
-  list-style: none; 
-  padding: 0;
+  list-style: none; padding: 0;
   
   li {
-    background: white; 
-    padding: 1rem; 
-    margin-bottom: 10px; 
-    border-radius: 10px; 
-    border: 1px solid #eee;
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    gap: 15px;
+    background: white; padding: 1rem; margin-bottom: 10px; border-radius: 10px; border: 1px solid #eee;
+    display: flex; justify-content: space-between; align-items: center; gap: 15px;
     box-shadow: 0 2px 5px rgba(0,0,0,0.02);
     
-    img { 
-      width: 60px; 
-      height: 60px; 
-      border-radius: 8px; 
-      object-fit: cover; 
-    }
+    img { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; }
     
     .actions {
-      display: flex; 
-      gap: 15px;
-      
-      button { 
-        background: transparent; 
-        border: none; 
-        cursor: pointer; 
-        font-size: 1.2rem; 
-        transition: transform 0.2s; 
-        
-        &:hover { 
-          transform: scale(1.2); 
-        } 
-      }
+      display: flex; gap: 15px;
+      button { background: transparent; border: none; cursor: pointer; font-size: 1.2rem; transition: transform 0.2s; &:hover { transform: scale(1.2); } }
     }
 
     @media (max-width: 768px) {
-      flex-direction: column;
-      align-items: flex-start;
-      
-      .actions {
-        width: 100%;
-        justify-content: flex-end;
-        margin-top: 10px;
-        padding-top: 10px;
-        border-top: 1px solid #eee;
-      }
+      flex-direction: column; align-items: flex-start;
+      .actions { width: 100%; justify-content: flex-end; margin-top: 10px; padding-top: 10px; border-top: 1px solid #eee; }
+    }
+  }
+`;
+
+/* NOVO: Lista de prévia das mídias enviadas na aba "Novo Home" */
+export const MediaPreviewList = styled.div`
+  display: flex;
+  gap: 15px;
+  overflow-x: auto;
+  padding: 15px 0;
+  margin-top: 10px;
+
+  &::-webkit-scrollbar { height: 6px; }
+  &::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+  .media-item {
+    position: relative;
+    flex-shrink: 0;
+
+    img, video {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid var(--primary);
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: red;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+
+      &:hover { transform: scale(1.1); }
     }
   }
 `;
@@ -447,176 +449,54 @@ export const VariantList = styled.ul`
 // ==========================================
 
 export const ColorModalOverlay = styled.div`
-  position: fixed; 
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.7); 
-  z-index: 4000; 
-  display: flex; 
-  align-items: center; 
-  justify-content: center;
-  padding: 1rem;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); 
+  z-index: 4000; display: flex; align-items: center; justify-content: center; padding: 1rem;
 `;
 
 export const ColorModalContent = styled.div`
-  background: white; 
-  width: 100%; 
-  max-width: 800px; /* Responsivo */
-  border-radius: 16px;
-  display: flex; 
-  overflow: hidden; 
-  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
-  
-  @media(max-width: 768px) { 
-    flex-direction: column; 
-  }
+  background: white; width: 100%; max-width: 800px; border-radius: 16px;
+  display: flex; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  @media(max-width: 768px) { flex-direction: column; }
 `;
 
 export const ColorModalLeft = styled.div<{ $bgColor: string }>`
-  flex: 1.2; 
-  background-color: ${props => props.$bgColor || '#f8e2f6'}65; 
-  display: flex; 
-  align-items: center; 
-  justify-content: center; 
-  padding: 2rem;
-  
-  img { 
-    max-width: 100%; 
-    max-height: 300px; 
-    object-fit: contain; 
-  }
-
-  @media(max-width: 768px) {
-    padding: 1rem;
-    img { max-height: 200px; }
-  }
+  flex: 1.2; background-color: ${props => props.$bgColor || '#f8e2f6'}65; 
+  display: flex; align-items: center; justify-content: center; padding: 2rem;
+  img { max-width: 100%; max-height: 300px; object-fit: contain; }
+  @media(max-width: 768px) { padding: 1rem; img { max-height: 200px; } }
 `;
 
 export const ColorModalRight = styled.div`
-  flex: 1; 
-  padding: 2rem; 
-  display: flex; 
-  flex-direction: column; 
-  gap: 1rem; 
-  justify-content: center;
-  
-  h3 { 
-    margin: 0; 
-    color: #333; 
-  }
-  
-  input[type="color"] { 
-    width: 100%; 
-    height: 50px; 
-    border: none; 
-    cursor: pointer; 
-    border-radius: 8px; 
-  }
-  
-  input[type="text"] { 
-    padding: 12px; 
-    font-size: 1.1rem; 
-    text-align: center; 
-    border: 1px solid #ccc; 
-    border-radius: 8px;
-  }
-  
-  button { 
-    padding: 12px; 
-    background: var(--primary); 
-    color: white; 
-    font-weight: bold; 
-    border: none; 
-    border-radius: 8px; 
-    cursor: pointer; 
-    margin-top: 10px;
-    transition: filter 0.2s;
-
-    &:hover {
-      filter: brightness(0.9);
-    }
-  }
+  flex: 1; padding: 2rem; display: flex; flex-direction: column; gap: 1rem; justify-content: center;
+  h3 { margin: 0; color: #333; }
+  input[type="color"] { width: 100%; height: 50px; border: none; cursor: pointer; border-radius: 8px; }
+  input[type="text"] { padding: 12px; font-size: 1.1rem; text-align: center; border: 1px solid #ccc; border-radius: 8px;}
+  button { padding: 12px; background: var(--primary); color: white; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; margin-top: 10px; transition: filter 0.2s; &:hover { filter: brightness(0.9); } }
 `;
 
 export const VariantModalOverlay = styled.div`
-  position: fixed; 
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.8); 
-  z-index: 3000;
-  display: flex; 
-  align-items: center; 
-  justify-content: center;
-  padding: 1rem; 
-  backdrop-filter: blur(4px);
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); 
+  z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 1rem; backdrop-filter: blur(4px);
 `;
 
 export const VariantModalContent = styled.div`
-  background: white; 
-  width: 100%; 
-  max-width: 900px; /* Responsivo */
-  border-radius: 16px;
-  display: flex; 
-  flex-direction: column; 
-  box-shadow: 0 15px 50px rgba(0,0,0,0.3);
-  max-height: 90vh; 
-  overflow-y: auto; 
-  padding: 2.5rem; 
-  position: relative;
+  background: white; width: 100%; max-width: 900px; border-radius: 16px;
+  display: flex; flex-direction: column; box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+  max-height: 90vh; overflow-y: auto; padding: 2.5rem; position: relative;
 
-  h3 { 
-    margin-top: 0; 
-    margin-bottom: 1.5rem; 
-    color: var(--text-primary); 
-    text-align: center; 
-    font-size: 1.6rem; 
-  }
-  
-  &::-webkit-scrollbar { width: 8px; }
-  &::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
-  &::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
-
-  @media (max-width: 768px) {
-    padding: 1.5rem;
-  }
+  h3 { margin-top: 0; margin-bottom: 1.5rem; color: var(--text-primary); text-align: center; font-size: 1.6rem; }
+  &::-webkit-scrollbar { width: 8px; } &::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; } &::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+  @media (max-width: 768px) { padding: 1.5rem; }
 `;
 
 export const CloseModalBtn = styled.button`
-  position: absolute; 
-  top: 15px; 
-  right: 15px;
-  background: #f0f0f0; 
-  border: none; 
-  width: 36px; 
-  height: 36px;
-  border-radius: 50%; 
-  font-size: 1.5rem; 
-  cursor: pointer;
-  display: flex; 
-  align-items: center; 
-  justify-content: center; 
-  color: #666;
-  transition: all 0.2s;
-  
-  &:hover { 
-    background: #ffccc7; 
-    color: red; 
-  }
+  position: absolute; top: 15px; right: 15px; background: #f0f0f0; border: none; width: 36px; height: 36px;
+  border-radius: 50%; font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; justify-content: center; 
+  color: #666; transition: all 0.2s; &:hover { background: #ffccc7; color: red; }
 `;
 
-export const VariantFullForm = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-`;
-
-export const VariantFormGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-  }
-`;
+export const VariantFullForm = styled.div` display: flex; flex-direction: column; gap: 15px; `;
+export const VariantFormGrid = styled.div` display: grid; grid-template-columns: 1fr 1fr; gap: 15px; @media (max-width: 768px) { grid-template-columns: 1fr; } `;
 
 // ==========================================
 // SEED (JSON)
@@ -624,17 +504,5 @@ export const VariantFormGrid = styled.div`
 
 export const JSONInputContainer = styled.div`
   width: 100%;
-  
-  textarea {
-    width: 100%; 
-    height: 300px; 
-    font-family: monospace; 
-    font-size: 14px;
-    padding: 1rem; 
-    border-radius: 8px; 
-    border: 1px solid #ccc;
-    background: #fdfdfd; 
-    margin-bottom: 1rem;
-    resize: vertical;
-  }
+  textarea { width: 100%; height: 300px; font-family: monospace; font-size: 14px; padding: 1rem; border-radius: 8px; border: 1px solid #ccc; background: #fdfdfd; margin-bottom: 1rem; resize: vertical; }
 `;

@@ -40,13 +40,13 @@ export function App() {
           rel="noopener noreferrer"
           style={{
             position: 'fixed',
-            bottom: '25px',
-            right: '25px',
+            bottom: '150px',
+            right: '1px',
             backgroundColor: '#25d366',
             color: 'white',
             borderRadius: '50%',
-            width: '60px',
-            height: '60px',
+            width: '30px',
+            height: '30px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

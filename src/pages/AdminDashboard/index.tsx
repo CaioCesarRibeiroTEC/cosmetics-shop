@@ -1,7 +1,7 @@
 import { useState, type FormEvent, useEffect } from 'react';
-import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, writeBatch } from 'firebase/firestore'; 
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'; // Ferramentas do Storage adicionadas
-import { db, storage } from '../../lib/firebase'; // Importando o storage do nosso arquivo firebase.ts
+import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, writeBatch, query, where } from 'firebase/firestore'; 
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'; 
+import { db, storage } from '../../lib/firebase'; 
 import { toast } from 'react-toastify';
 
 import { 
@@ -10,7 +10,8 @@ import {
   VariantsSection, AddVariantButton, VariantList, SubFilterContainer, 
   SubFilterButton, SearchInputBar, ColorModalOverlay, ColorModalContent, 
   ColorModalLeft, ColorModalRight, JSONInputContainer,
-  VariantModalOverlay, VariantModalContent, CloseModalBtn, VariantFullForm, VariantFormGrid
+  VariantModalOverlay, VariantModalContent, CloseModalBtn, VariantFullForm, VariantFormGrid,
+  MediaPreviewList
 } from './styles';
 import { Header } from '../../components/header';
 
@@ -25,6 +26,11 @@ export interface Product {
   variants?: ProductVariant[]; homeSection?: string; kit1Name?: string; kit1Description?: string;
   mediaType?: 'image' | 'video'; videoUrl?: string; brandPage?: string; isExternalLink?: boolean; targetCod?: string;
   modalColor?: string; isVariantWithoutKit?: boolean; isPreRegistered?: boolean;
+  bannerMedia?: {url: string, type: 'image'|'video'}[];
+  navType?: 'brand' | 'modal' | 'keyword';
+  navValue?: string;
+  startingPrice?: number;
+  originalId?: string; // NOVO: Para ligar o clone ao produto original
 }
 
 const DEFAULT_JSON = `[]`;
@@ -58,7 +64,6 @@ export function AdminDashboard() {
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null); 
   const [showVariantColorPicker, setShowVariantColorPicker] = useState(false); 
   
-  // ESTADOS DO NOVO MODAL DE VARIANTE
   const [showVariantModal, setShowVariantModal] = useState(false);
   const [vName, setVName] = useState('');
   const [vCod, setVCod] = useState('');
@@ -69,12 +74,15 @@ export function AdminDashboard() {
   const [vCategory, setVCategory] = useState('Geral');
   const [vBrand, setVBrand] = useState('Geral');
 
-  const [mediaType, setMediaType] = useState<'image' | 'video'>('image');
-  const [videoUrl, setVideoUrl] = useState('');
-  const [brandPage, setBrandPage] = useState('');
-  const [targetCod, setTargetCod] = useState('');
-  const [homeSectionTarget, setHomeSectionTarget] = useState(''); 
-  const [currentHomeSection, setCurrentHomeSection] = useState('');
+  // --- ESTADOS DO NOVO HOME (Banners) ---
+  const [bannerMedia, setBannerMedia] = useState<{url: string, type: 'image'|'video'}[]>([]);
+  const [navType, setNavType] = useState<'brand' | 'modal' | 'keyword'>('brand');
+  const [navValue, setNavValue] = useState('');
+  const [startingPrice, setStartingPrice] = useState('');
+
+  // --- NOVOS ESTADOS PARA CLONE (Produtos em Destaque) ---
+  const [cloneToHome, setCloneToHome] = useState(false);
+  const [cloneStartingPrice, setCloneStartingPrice] = useState('');
 
   const [imageUrl, setImageUrl] = useState('');            
   const [modalImageUrl, setModalImageUrl] = useState(''); 
@@ -90,7 +98,6 @@ export function AdminDashboard() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingCollection, setEditingCollection] = useState<'products' | 'home_products' | 'pre_registered'>('products');
 
-  // ESTADO PARA SELEÇÃO EM MASSA (MÚLTIPLOS ITENS)
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
 
   async function fetchProducts() {
@@ -104,39 +111,54 @@ export function AdminDashboard() {
 
   useEffect(() => { fetchProducts(); }, []);
 
-  // ==========================================
-  // NOVA FUNÇÃO DE UPLOAD PARA O FIREBASE STORAGE
-  // ==========================================
-  async function handleMediaUpload(e: React.ChangeEvent<HTMLInputElement>, target: 'main' | 'modal' | 'video' | 'variant') {
+  async function handleMediaUpload(e: React.ChangeEvent<HTMLInputElement>, target: 'main' | 'modal' | 'variant') {
     if (!e.target.files?.[0]) return;
     setUploading(true);
     
     const file = e.target.files[0];
-    // Cria um nome único substituindo espaços e caracteres estranhos
     const uniqueName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
-    const folder = target === 'video' ? 'videos' : 'produtos';
-    
-    // Aponta para a pasta correta no seu Firebase Storage
-    const storageRef = ref(storage, `${folder}/${uniqueName}`);
+    const storageRef = ref(storage, `produtos/${uniqueName}`);
 
     try {
-      // 1. Faz o upload
       const snapshot = await uploadBytes(storageRef, file);
-      // 2. Pega o link gigante público
       const downloadUrl = await getDownloadURL(snapshot.ref);
       
-      // 3. Salva no estado correto do formulário
       if (target === 'main') setImageUrl(downloadUrl);
       if (target === 'modal') setModalImageUrl(downloadUrl);
-      if (target === 'video') setVideoUrl(downloadUrl);
       if (target === 'variant') setVImageUrl(downloadUrl);
       
       toast.success("Mídia enviada com sucesso!");
     } catch (err) { 
       toast.error("Erro no upload da mídia para o Firebase."); 
-      console.error(err);
     } finally { 
       setUploading(false); 
+    }
+  }
+
+  async function handleBannerMediaUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    if (!e.target.files || e.target.files.length === 0) return;
+    setUploading(true);
+
+    try {
+      const newMedia: {url: string, type: 'image'|'video'}[] = [];
+      for (let i = 0; i < e.target.files.length; i++) {
+        const file = e.target.files[i];
+        const isVideo = file.type.startsWith('video/');
+        const uniqueName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+        const folder = isVideo ? 'videos' : 'produtos';
+        
+        const storageRef = ref(storage, `${folder}/${uniqueName}`);
+        const snapshot = await uploadBytes(storageRef, file);
+        const url = await getDownloadURL(snapshot.ref);
+        
+        newMedia.push({ url, type: isVideo ? 'video' : 'image' });
+      }
+      setBannerMedia(prev => [...prev, ...newMedia]);
+      toast.success("Mídia(s) do Banner adicionada(s)!");
+    } catch (err) {
+      toast.error("Erro ao enviar mídias do banner.");
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -160,6 +182,7 @@ export function AdminDashboard() {
     finally { setLoading(false); }
   }
 
+  // --- SALVAR PRODUTO NO CATÁLOGO E CLONAR PARA HOME SE SELECIONADO ---
   async function handleSaveProduct(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -184,123 +207,172 @@ export function AdminDashboard() {
         updatedAt: new Date(), isExternalLink: false 
       };
 
+      let productId = editingId;
+
       if (editingCollection === 'home_products' && editingId) {
-        await updateDoc(doc(db, "home_products", editingId), { ...data, homeSection: currentHomeSection });
+        await updateDoc(doc(db, "home_products", editingId), data);
         toast.success("Atualizado na Home!");
       } else if (editingCollection === 'pre_registered' && editingId) {
-        await addDoc(collection(db, 'products'), data);
+        const newDoc = await addDoc(collection(db, 'products'), data);
+        productId = newDoc.id;
         await deleteDoc(doc(db, 'pre_registered', editingId));
         toast.success("Produto registado definitivamente!");
       } else if (editingId) {
         await updateDoc(doc(db, 'products', editingId), data);
-        if (homeSectionTarget) await addDoc(collection(db, 'home_products'), { ...data, homeSection: homeSectionTarget, originalId: editingId });
         toast.success("Atualizado!");
       } else {
-        const docRef = await addDoc(collection(db, 'products'), { ...data, createdAt: new Date() });
-        if (homeSectionTarget) await addDoc(collection(db, 'home_products'), { ...data, homeSection: homeSectionTarget, originalId: docRef.id });
+        const newDoc = await addDoc(collection(db, 'products'), { ...data, createdAt: new Date() });
+        productId = newDoc.id;
         toast.success("Criado com sucesso!");
       }
+
+      // --- LÓGICA DE CLONE PARA A VITRINE (PRODUTOS EM DESTAQUE) ---
+      if (productId) {
+         const cloneQ = query(collection(db, 'home_products'), where('originalId', '==', productId));
+         const cloneSnap = await getDocs(cloneQ);
+         
+         if (cloneToHome) {
+            const cloneData = { 
+               ...data, 
+               homeSection: 'catalog', // Salva como clone de produto para a marca
+               startingPrice: cloneStartingPrice ? parseFloat(cloneStartingPrice) : null, 
+               originalId: productId 
+            };
+            if (!cloneSnap.empty) {
+               await updateDoc(doc(db, 'home_products', cloneSnap.docs[0].id), cloneData);
+            } else {
+               await addDoc(collection(db, 'home_products'), cloneData);
+            }
+         } else {
+            // Se a caixa foi desmarcada, exclui o clone da home caso exista
+            if (!cloneSnap.empty) {
+               const batch = writeBatch(db);
+               cloneSnap.docs.forEach(d => batch.delete(doc(db, 'home_products', d.id)));
+               await batch.commit();
+            }
+         }
+      }
+
       resetForm();
       fetchProducts();
     } catch (e) { toast.error("Erro ao guardar."); } finally { setLoading(false); }
   }
 
+  // --- SALVAR BANNER NA HOME (DESTAQUES DAS LOJAS) ---
   async function handleSaveHomeOnly(e: FormEvent) {
     e.preventDefault();
-    if (!homeSectionTarget) return toast.warning("Selecione uma secção");
+    if (bannerMedia.length === 0) return toast.warning("Faça o upload de pelo menos uma imagem ou vídeo.");
+    if (!navValue) return toast.warning("Preencha o valor da navegação (Marca, Código ou Palavra-chave).");
+
     setLoading(true);
     try {
       const data = {
-        name, description, price: parseFloat(price) || 0,
-        brand: brandPage, targetCod, imageUrl: mediaType === 'image' ? imageUrl : '',
-        videoUrl: mediaType === 'video' ? videoUrl : '', mediaType,
-        homeSection: homeSectionTarget, isExternalLink: true, updatedAt: new Date()
+        name, 
+        description, 
+        startingPrice: startingPrice ? parseFloat(startingPrice) : null,
+        bannerMedia,
+        navType,
+        navValue,
+        homeSection: 'highlight', // Força ser um Banner
+        isExternalLink: true, 
+        updatedAt: new Date()
       };
 
       if (editingId && editingCollection === 'home_products') {
         await updateDoc(doc(db, 'home_products', editingId), data);
-        toast.success("Banner atualizado com sucesso!");
+        toast.success("Banner Destaque atualizado com sucesso!");
       } else {
         await addDoc(collection(db, 'home_products'), { ...data, createdAt: new Date() });
-        toast.success("Guardado com sucesso na Home!");
+        toast.success("Banner adicionado aos Destaques da Loja!");
       }
       resetForm();
       fetchProducts();
     } catch (e) { toast.error("Erro ao guardar banner"); } finally { setLoading(false); }
   }
 
-  // --- LÓGICA DE EXCLUSÃO INDIVIDUAL E EM MASSA ---
-  
   function handleSelectItem(id: string) {
     setSelectedItems(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
   }
 
   function handleSelectAll(e: React.ChangeEvent<HTMLInputElement>, items: any[]) {
-    if (e.target.checked) {
-      setSelectedItems(items.map(item => item.id));
-    } else {
-      setSelectedItems([]);
-    }
+    if (e.target.checked) setSelectedItems(items.map(item => item.id));
+    else setSelectedItems([]);
   }
 
   async function handleDelete(id: string, collectionName: string) {
-    if (!window.confirm('Tem certeza que deseja apagar este item? Esta ação é irreversível.')) return;
+    if (!window.confirm('Tem certeza que deseja apagar este item?')) return;
     setLoading(true);
     try {
       await deleteDoc(doc(db, collectionName, id));
-      toast.success("Item apagado com sucesso!");
+      toast.success("Apagado com sucesso!");
       fetchProducts();
-    } catch (error) {
-      toast.error("Erro ao apagar o item.");
-    } finally {
-      setLoading(false);
-    }
+    } catch (error) { toast.error("Erro ao apagar."); } finally { setLoading(false); }
   }
 
   async function handleBulkDelete(collectionName: string) {
     if (selectedItems.length === 0) return;
-    if (!window.confirm(`Tem a certeza que deseja apagar ${selectedItems.length} item(ns) selecionado(s)?`)) return;
+    if (!window.confirm(`Deseja apagar ${selectedItems.length} item(ns)?`)) return;
     
     setLoading(true);
     try {
       const batch = writeBatch(db);
-      selectedItems.forEach(id => {
-        batch.delete(doc(db, collectionName, id));
-      });
+      selectedItems.forEach(id => batch.delete(doc(db, collectionName, id)));
       await batch.commit();
-      toast.success(`${selectedItems.length} item(ns) apagado(s) com sucesso!`);
-      setSelectedItems([]); // Limpa a seleção
+      toast.success(`${selectedItems.length} apagado(s)!`);
+      setSelectedItems([]);
       fetchProducts();
-    } catch (error) {
-      toast.error("Erro ao apagar os itens. Tente novamente.");
-    } finally {
-      setLoading(false);
-    }
+    } catch (error) { toast.error("Erro."); } finally { setLoading(false); }
   }
 
-  function handleEdit(p: Product, col: 'products' | 'home_products' | 'pre_registered' = 'products') {
+  async function handleEdit(p: Product, col: 'products' | 'home_products' | 'pre_registered' = 'products') {
     setEditingId(p.id); setEditingCollection(col);
-    setName(p.name); setPrice(p.price ? p.price.toString() : ''); setCod(p.cod || '');
-    setDescription(p.description); setCategory(p.category || 'Geral'); setBrand(p.brand || 'Geral');
-    setKit1Name(p.kit1Name || ''); setKit1Description(p.kit1Description || '');
-    setImageUrl(p.imageUrl || ''); setModalImageUrl(p.modalImageUrl || '');
-    setModalColor(p.modalColor || '');
-    
-    const vCount = p.variants?.length || 0;
-    setIsVariantWithoutKit(p.isVariantWithoutKit || false);
+    setName(p.name || ''); 
+    setDescription(p.description || '');
 
-    if (vCount > 2 || p.isVariantWithoutKit) {
-      setHasManyVariants(true); setVariants(p.variants || []); setSimpleVar1(''); setSimpleVar2('');
+    if (col === 'home_products' && p.homeSection === 'highlight') {
+      // PREENCHE DADOS DE BANNER
+      setBannerMedia(p.bannerMedia || []);
+      setNavType(p.navType || 'brand');
+      setNavValue(p.navValue || '');
+      setStartingPrice(p.startingPrice ? p.startingPrice.toString() : '');
+      
+      if (!p.bannerMedia && p.imageUrl) {
+         setBannerMedia([{url: p.imageUrl, type: p.mediaType || 'image'}]);
+      }
+      setActiveTab('add_home');
     } else {
-      setHasManyVariants(false); setVariants([]); setSimpleVar1(p.variants?.[0]?.name || ''); setSimpleVar2(p.variants?.[1]?.name || '');
-    }
+      // PREENCHE DADOS DE PRODUTO
+      setPrice(p.price ? p.price.toString() : ''); 
+      setCod(p.cod || '');
+      setCategory(p.category || 'Geral'); 
+      setBrand(p.brand || 'Geral');
+      setKit1Name(p.kit1Name || ''); 
+      setKit1Description(p.kit1Description || '');
+      setImageUrl(p.imageUrl || ''); 
+      setModalImageUrl(p.modalImageUrl || '');
+      setModalColor(p.modalColor || '');
+      
+      const vCount = p.variants?.length || 0;
+      setIsVariantWithoutKit(p.isVariantWithoutKit || false);
 
-    if (col === 'home_products') {
-      setCurrentHomeSection(p.homeSection || ''); setHomeSectionTarget(p.homeSection || '');
-      setMediaType(p.mediaType || 'image'); setVideoUrl(p.videoUrl || '');
-      setBrandPage(p.brand || ''); setTargetCod(p.targetCod || '');
-      setActiveTab(p.isExternalLink ? 'add_home' : 'add');
-    } else {
+      if (vCount > 2 || p.isVariantWithoutKit) {
+        setHasManyVariants(true); setVariants(p.variants || []); setSimpleVar1(''); setSimpleVar2('');
+      } else {
+        setHasManyVariants(false); setVariants([]); setSimpleVar1(p.variants?.[0]?.name || ''); setSimpleVar2(p.variants?.[1]?.name || '');
+      }
+
+      // Verifica se existe clone na Home
+      if (col === 'products' || col === 'pre_registered') {
+         const cloneQ = query(collection(db, 'home_products'), where('originalId', '==', p.id));
+         const cloneSnap = await getDocs(cloneQ);
+         if (!cloneSnap.empty) {
+            setCloneToHome(true);
+            setCloneStartingPrice(cloneSnap.docs[0].data().startingPrice?.toString() || '');
+         } else {
+            setCloneToHome(false);
+            setCloneStartingPrice('');
+         }
+      }
       setActiveTab('add');
     }
   }
@@ -308,37 +380,32 @@ export function AdminDashboard() {
   function resetForm() {
     setEditingId(null); setName(''); setPrice(''); setCod(''); setImageUrl(''); setModalImageUrl(''); 
     setModalColor(''); setIsVariantWithoutKit(false); setVariants([]); setHasManyVariants(false); 
-    setSimpleVar1(''); setSimpleVar2(''); setHomeSectionTarget(''); setEditingCollection('products');
-    setKit1Name(''); setKit1Description(''); setVideoUrl(''); setBrandPage(''); setMediaType('image'); setTargetCod('');
+    setSimpleVar1(''); setSimpleVar2(''); setEditingCollection('products');
+    setKit1Name(''); setKit1Description(''); 
+    
+    // Reset da Home / Clones
+    setBannerMedia([]); setNavType('brand'); setNavValue(''); setStartingPrice('');
+    setCloneToHome(false); setCloneStartingPrice('');
+    
     resetVariantForm();
   }
 
   function resetVariantForm() {
     setEditingVariantId(null); setVName(''); setVPrice(''); setVCod(''); 
     setVDescription(''); setVImageUrl(''); setVModalColor('');
-    setVCategory(category); 
-    setVBrand(brand);       
+    setVCategory(category); setVBrand(brand);       
   }
 
   function handleEditVariantClick(v: ProductVariant) {
-    setEditingVariantId(v.id);
-    setVName(v.name);
-    setVCod(v.cod || '');
-    setVPrice(v.price.toString());
-    setVDescription(v.description || '');
-    setVImageUrl(v.imageUrl || '');
-    setVModalColor(v.modalColor || '');
-    setVCategory(v.category || category);
-    setVBrand(v.brand || brand);
-    
-    if(isVariantWithoutKit) {
-      setShowVariantModal(true);
-    }
+    setEditingVariantId(v.id); setVName(v.name); setVCod(v.cod || '');
+    setVPrice(v.price.toString()); setVDescription(v.description || '');
+    setVImageUrl(v.imageUrl || ''); setVModalColor(v.modalColor || '');
+    setVCategory(v.category || category); setVBrand(v.brand || brand);
+    if(isVariantWithoutKit) setShowVariantModal(true);
   }
 
   function handleSaveVariant() {
     if(!vName) return toast.warning("Digite o nome da variante");
-    
     if (editingVariantId) {
       setVariants(variants.map(v => v.id === editingVariantId ? {
         ...v, name: vName, description: vDescription, price: parseFloat(vPrice)||0, 
@@ -353,8 +420,7 @@ export function AdminDashboard() {
       }]);
       toast.success("Variante adicionada na tabela!");
     }
-    setShowVariantModal(false);
-    resetVariantForm();
+    setShowVariantModal(false); resetVariantForm();
   }
 
   const filteredProducts = products.filter(p => {
@@ -365,7 +431,7 @@ export function AdminDashboard() {
 
   const filteredHomeProducts = homeProducts.filter(p => {
     const mHome = homeFilter === 'Todas' || p.homeSection === homeFilter;
-    const mSearch = p.name.toLowerCase().includes(searchHome.toLowerCase()) || (p.targetCod && p.targetCod.toLowerCase().includes(searchHome.toLowerCase()));
+    const mSearch = p.name.toLowerCase().includes(searchHome.toLowerCase()) || (p.navValue && p.navValue.toLowerCase().includes(searchHome.toLowerCase())) || (p.cod && p.cod.toLowerCase().includes(searchHome.toLowerCase()));
     return mHome && mSearch;
   });
 
@@ -374,39 +440,78 @@ export function AdminDashboard() {
       <Header/><h1>Painel Administrativo</h1>
       <TabsContainer>
         <TabButton active={activeTab === 'add'} onClick={() => { setActiveTab('add'); resetForm(); setSelectedItems([]); }}>{editingId && editingCollection !== 'home_products' ? 'Editar Produto' : 'Novo Produto'}</TabButton>
-        <TabButton active={activeTab === 'add_home'} onClick={() => { setActiveTab('add_home'); resetForm(); setSelectedItems([]); }}>{editingId && editingCollection === 'home_products' ? 'Editar Home' : 'Novo Home'}</TabButton>
+        <TabButton active={activeTab === 'add_home'} onClick={() => { setActiveTab('add_home'); resetForm(); setSelectedItems([]); }}>{editingId && editingCollection === 'home_products' ? 'Editar Destaque Home' : 'Novo Destaque Home'}</TabButton>
         <TabButton active={activeTab === 'manage'} onClick={() => { setActiveTab('manage'); setSelectedItems([]); }}>Catálogo ({products.length})</TabButton>
         <TabButton active={activeTab === 'manage_home'} onClick={() => { setActiveTab('manage_home'); setSelectedItems([]); }}>Home ({homeProducts.length})</TabButton>
         <TabButton active={activeTab === 'seed'} onClick={() => { setActiveTab('seed'); setSelectedItems([]); }} style={{color: 'orange'}}>⚡ Seed (JSON)</TabButton>
       </TabsContainer>
 
-      {/* --- ABA HOME --- */}
+      {/* --- ABA DESTAQUES DA HOME (BANNERS) --- */}
       {activeTab === 'add_home' && (
         <FormContainer onSubmit={handleSaveHomeOnly}>
-          <h2>{editingId ? 'Editar Banner Exclusivo Home' : 'Criar Banner Exclusivo Home'}</h2>
+          <h2 style={{marginBottom: '20px'}}>{editingId ? 'Editar Banner de Destaque' : 'Criar Banner de Destaque (Home)'}</h2>
+          
           <FormGroup>
-            <label>Tipo de Mídia</label>
-            <select value={mediaType} onChange={e => setMediaType(e.target.value as 'image' | 'video')}><option value="image">Imagem</option><option value="video">Vídeo (Upload)</option></select>
+            <label>Nome do Destaque / Campanha</label>
+            <input value={name} onChange={e => setName(e.target.value)} required placeholder="Ex: Lançamento Linha X" />
           </FormGroup>
-          {mediaType === 'image' ? (
-            <FormGroup><label>📸 Selecionar Imagem</label><input type="file" accept="image/*" onChange={e => handleMediaUpload(e, 'main')} /></FormGroup>
-          ) : (
-            <FormGroup><label>🎥 Selecionar Vídeo</label><input type="file" accept="video/*" onChange={e => handleMediaUpload(e, 'video')} /></FormGroup>
-          )}
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <FormGroup style={{ flex: 1 }}>
-              <label>Marca (Página de Destino)</label>
-              <select value={brandPage} onChange={e => setBrandPage(e.target.value)} required><option value="">Selecione a Marca</option>{['Panta NEOskin', 'Charmelle', 'Natucharm', 'Via Charm', 'Facinatus'].map(b => (<option key={b} value={b}>{b}</option>))}</select>
-            </FormGroup>
-            <FormGroup style={{ flex: 1 }}><label>Código Produto Destino (Opcional)</label><input placeholder="Ex: PNT-01" value={targetCod} onChange={e => setTargetCod(e.target.value)} title="Insira o código de um produto para que o banner abra ele automaticamente."/></FormGroup>
+          
+          <FormGroup>
+            <label>Descrição Curta</label>
+            <textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Breve texto sobre o destaque..." />
+          </FormGroup>
+
+          <FormGroup>
+            <label>Preço de Vitrine (Ex: 30.00)</label>
+            <input type="number" step="0.01" value={startingPrice} onChange={e => setStartingPrice(e.target.value)} placeholder="Deixe em branco para ocultar o preço" />
+          </FormGroup>
+
+          <div style={{ background: '#f8f9fa', padding: '15px', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '20px' }}>
+            <h4 style={{marginBottom: '10px', color: '#444'}}>🔗 Configuração do Clique (Navegação)</h4>
+            <div style={{ display: 'flex', gap: '15px', flexDirection: 'row' }}>
+               <FormGroup style={{ flex: 1 }}>
+                 <label>Ação ao Clicar</label>
+                 <select value={navType} onChange={e => { setNavType(e.target.value as any); setNavValue(''); }}>
+                   <option value="brand">Abrir Catálogo da Marca</option>
+                   <option value="modal">Abrir Modal de um Produto</option>
+                   <option value="keyword">Pesquisar Palavra-chave</option>
+                 </select>
+               </FormGroup>
+
+               <FormGroup style={{ flex: 1 }}>
+                 <label>
+                   {navType === 'brand' ? 'Selecione a Marca' : navType === 'modal' ? 'Digite o Código (Cod)' : 'Digite a Palavra-chave'}
+                 </label>
+                 {navType === 'brand' ? (
+                   <select value={navValue} onChange={e => setNavValue(e.target.value)} required>
+                     <option value="">Selecione...</option>
+                     {['Panta NEOskin', 'Charmelle', 'Natucharm', 'Via Charm', 'Facinatus'].map(b => (<option key={b} value={b}>{b}</option>))}
+                   </select>
+                 ) : (
+                   <input value={navValue} onChange={e => setNavValue(e.target.value)} required placeholder={navType === 'modal' ? 'Ex: PNT-01' : 'Ex: Shampoo'} />
+                 )}
+               </FormGroup>
+            </div>
           </div>
-          <FormGroup><label>Nome do Produto/Banner</label><input value={name} onChange={e => setName(e.target.value)} required /></FormGroup>
-          <FormGroup><label>Descrição Curta</label><textarea value={description} onChange={e => setDescription(e.target.value)} /></FormGroup>
-          <FormGroup>
-            <label>Secção na Home *</label>
-            <select value={homeSectionTarget} onChange={e => setHomeSectionTarget(e.target.value)} required><option value="">Selecione uma secção</option><option value="highlight">🔥 Destaques</option><option value="bestseller">⭐ Mais Vendidos</option><option value="others">✨ Outros Destaques</option></select>
+
+          <FormGroup style={{ background: '#f0f5ff', padding: '15px', borderRadius: '8px', border: '1px dashed #1890ff' }}>
+             <label style={{color: '#096dd9'}}>📸 Mídias do Banner (Se adicionar +1, vira um Slide)</label>
+             <input type="file" multiple accept="image/*,video/*" onChange={handleBannerMediaUpload} />
+             {uploading && <span style={{color: '#faad14', display: 'block', marginTop: '5px', fontWeight: 'bold'}}>A carregar arquivos...</span>}
+             
+             {bannerMedia.length > 0 && (
+               <MediaPreviewList>
+                 {bannerMedia.map((m, index) => (
+                   <div key={index} className="media-item">
+                     {m.type === 'video' ? <video src={m.url} autoPlay muted loop /> : <img src={m.url} alt="preview" />}
+                     <button type="button" className="remove-btn" onClick={() => setBannerMedia(prev => prev.filter((_, i) => i !== index))}>X</button>
+                   </div>
+                 ))}
+               </MediaPreviewList>
+             )}
           </FormGroup>
-          <SaveButton type="submit" disabled={loading || uploading}>{loading ? 'A guardar...' : editingId ? 'Guardar Alterações' : 'Criar na Home'}</SaveButton>
+
+          <SaveButton type="submit" disabled={loading || uploading}>{loading ? 'Salvando...' : editingId ? 'Guardar Alterações' : 'Criar Banner'}</SaveButton>
         </FormContainer>
       )}
 
@@ -522,14 +627,21 @@ export function AdminDashboard() {
             </VariantsSection>
           )}
 
-          {editingCollection !== 'pre_registered' && (
-             <FormGroup style={{marginTop: '1.5rem'}}>
-               <label>Clonar para Secção na Home?</label>
-               <select value={homeSectionTarget} onChange={e => setHomeSectionTarget(e.target.value)}>
-                 <option value="">Não clonar</option><option value="highlight">🔥 Destaques</option><option value="bestseller">⭐ Mais Vendidos</option><option value="others">✨ Outros</option>
-               </select>
-             </FormGroup>
-          )}
+          {/* --- NOVO: BLOCO DE CLONE PARA HOME --- */}
+          <div style={{ background: '#f0f5ff', padding: '15px', borderRadius: '8px', border: '1px dashed #1890ff', marginTop: '1.5rem' }}>
+             <h4 style={{color: '#096dd9', marginBottom: '10px'}}>🌟 Vitrine da Home</h4>
+             <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 'bold', cursor: 'pointer' }}>
+               <input type="checkbox" checked={cloneToHome} onChange={e => setCloneToHome(e.target.checked)} style={{ width: '20px', height: '20px' }} />
+               Exibir na Home (Produtos em Destaque)
+             </label>
+             
+             {cloneToHome && (
+               <FormGroup style={{ marginTop: '15px' }}>
+                 <label>Preço Exibido na Vitrine (Ex: 30.00)</label>
+                 <input type="number" step="0.01" value={cloneStartingPrice} onChange={e => setCloneStartingPrice(e.target.value)} placeholder="Deixe em branco para ocultar" />
+               </FormGroup>
+             )}
+          </div>
 
           <SaveButton type="submit" disabled={loading || uploading}>{loading ? 'A guardar...' : 'Guardar Produto'}</SaveButton>
         </FormContainer>
@@ -635,7 +747,6 @@ export function AdminDashboard() {
               ))}
               <SearchInputBar placeholder="🔍 Procurar por nome ou código..." value={searchCatalog} onChange={e => setSearchCatalog(e.target.value)} />
               
-              {/* BOTÃO DE EXCLUIR SELECIONADOS */}
               {selectedItems.length > 0 && (
                 <ActionButton onClick={() => handleBulkDelete('products')} style={{ padding: '0.6rem 1rem', fontWeight: 'bold' }}>
                   🗑️ Apagar Selecionados ({selectedItems.length})
@@ -678,12 +789,11 @@ export function AdminDashboard() {
         <ProductList>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
              <SubFilterContainer>
-               <SubFilterButton active={homeFilter === 'Todas'} onClick={() => setHomeFilter('Todas')}>Todas</SubFilterButton>
-               <SubFilterButton active={homeFilter === 'highlight'} onClick={() => setHomeFilter('highlight')}>🔥 Destaques</SubFilterButton>
-               <SubFilterButton active={homeFilter === 'bestseller'} onClick={() => setHomeFilter('bestseller')}>⭐ Mais Vendidos</SubFilterButton>
-               <SearchInputBar placeholder="🔍 Procurar por nome ou cod..." value={searchHome} onChange={e => setSearchHome(e.target.value)} />
+               <SubFilterButton active={homeFilter === 'Todas'} onClick={() => setHomeFilter('Todas')}>Tudo</SubFilterButton>
+               <SubFilterButton active={homeFilter === 'highlight'} onClick={() => setHomeFilter('highlight')}>🔥 Destaques das Lojas</SubFilterButton>
+               <SubFilterButton active={homeFilter === 'catalog'} onClick={() => setHomeFilter('catalog')}>⭐ Produtos em Destaque</SubFilterButton>
+               <SearchInputBar placeholder="🔍 Procurar banner..." value={searchHome} onChange={e => setSearchHome(e.target.value)} />
                
-               {/* BOTÃO DE EXCLUIR SELECIONADOS */}
                {selectedItems.length > 0 && (
                 <ActionButton onClick={() => handleBulkDelete('home_products')} style={{ padding: '0.6rem 1rem', fontWeight: 'bold' }}>
                   🗑️ Apagar Selecionados ({selectedItems.length})
@@ -698,25 +808,44 @@ export function AdminDashboard() {
                         checked={filteredHomeProducts.length > 0 && selectedItems.length === filteredHomeProducts.length} 
                         onChange={e => handleSelectAll(e, filteredHomeProducts)} />
               </th>
-              <th>Mídia</th><th>Nome</th><th>Tipo / Secção</th><th>Ações</th>
+              <th>Mídia Principal</th><th>Nome</th><th>Navegação / Categoria</th><th>Ações</th>
             </tr></thead>
             <tbody>
-              {filteredHomeProducts.map(p => (
-                <tr key={p.id}>
-                  <td style={{ textAlign: 'center' }}>
-                     <input type="checkbox" style={{ transform: 'scale(1.3)', cursor: 'pointer' }}
-                            checked={selectedItems.includes(p.id)} 
-                            onChange={() => handleSelectItem(p.id)} />
-                  </td>
-                  <td>{p.mediaType === 'video' ? '🎥' : <img src={p.imageUrl} alt="" />}</td>
-                  <td>{p.name} {p.isExternalLink && <small style={{color:'green'}}>(Banner)</small>}</td>
-                  <td>{p.homeSection === 'highlight' ? '🔥 Destaques' : '⭐ Mais Vendidos'}</td>
-                  <td>
-                    <EditButton onClick={() => handleEdit(p, 'home_products')}>Editar</EditButton>
-                    <ActionButton onClick={() => handleDelete(p.id, 'home_products')}>Excluir</ActionButton>
-                  </td>
-                </tr>
-              ))}
+              {filteredHomeProducts.map(p => {
+                const isVideo = p.bannerMedia?.[0]?.type === 'video' || p.mediaType === 'video';
+                const mediaUrl = p.bannerMedia?.[0]?.url || p.imageUrl;
+                
+                return (
+                  <tr key={p.id}>
+                    <td style={{ textAlign: 'center' }}>
+                       <input type="checkbox" style={{ transform: 'scale(1.3)', cursor: 'pointer' }}
+                              checked={selectedItems.includes(p.id)} 
+                              onChange={() => handleSelectItem(p.id)} />
+                    </td>
+                    <td>{isVideo ? '🎥 Vídeo' : <img src={mediaUrl} alt="" />}</td>
+                    <td>{p.name} {p.homeSection === 'highlight' && <small style={{color:'green'}}>(Banner)</small>}</td>
+                    <td>
+                      {p.homeSection === 'highlight' ? (
+                         <>
+                           {p.navType === 'brand' && 'Catálogo: '}
+                           {p.navType === 'modal' && 'Cod Produto: '}
+                           {p.navType === 'keyword' && 'Busca: '}
+                           <strong>{p.navValue || p.brandPage || p.targetCod}</strong>
+                         </>
+                      ) : (
+                         <strong>Produto de Catálogo (Modal)</strong>
+                      )}
+                    </td>
+                    <td>
+                      {/* Omitimos o Editar caso seja um Clone de Produto, mantendo apenas a Exclusão */}
+                      {p.homeSection === 'highlight' && (
+                         <EditButton onClick={() => handleEdit(p, 'home_products')}>Editar</EditButton>
+                      )}
+                      <ActionButton onClick={() => handleDelete(p.id, 'home_products')}>Excluir</ActionButton>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </Table>
         </ProductList>

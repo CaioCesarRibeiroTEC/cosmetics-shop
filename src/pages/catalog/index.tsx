@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, getDocs, query, where, limit, startAfter } from 'firebase/firestore';
 import { useSearchParams } from 'react-router-dom';
 import { db } from '../../lib/firebase';
 import { useCart } from '../../contexts/CartContext';
@@ -94,34 +94,18 @@ function DynamicScrollBox({ children, className, style, ...props }: any) {
 
       {hasScroll && (
         <div className="mobile-hide-arrow" style={{
-          position: 'absolute',
-          bottom: '-12px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 20,
-          pointerEvents: 'none'
+          position: 'absolute', bottom: '-12px', left: '50%', transform: 'translateX(-50%)',
+          zIndex: 20, pointerEvents: 'none'
         }}>
           <div style={{
-            background: 'var(--primary)',
-            color: 'white',
-            borderRadius: '50%',
-            width: '24px',
-            height: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 2px 5px rgba(0,0,0,0.3)',
-            transition: 'transform 0.3s ease',
-            transform: isAtBottom ? 'rotate(180deg)' : 'rotate(0deg)',
+            background: 'var(--primary)', color: 'white', borderRadius: '50%',
+            width: '24px', height: '24px', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', boxShadow: '0 2px 5px rgba(0,0,0,0.3)',
+            transition: 'transform 0.3s ease', transform: isAtBottom ? 'rotate(180deg)' : 'rotate(0deg)',
           }}>
             <style>{`
-              @keyframes bounceArrow {
-                0%, 100% { margin-top: 0; }
-                50% { margin-top: 4px; }
-              }
-              @media (max-width: 1024px) {
-                .mobile-hide-arrow { display: none !important; }
-              }
+              @keyframes bounceArrow { 0%, 100% { margin-top: 0; } 50% { margin-top: 4px; } }
+              @media (max-width: 1024px) { .mobile-hide-arrow { display: none !important; } }
             `}</style>
             <span style={{ fontSize: '10px', animation: 'bounceArrow 1.5s infinite', display: 'block' }}>▼</span>
           </div>
@@ -131,17 +115,14 @@ function DynamicScrollBox({ children, className, style, ...props }: any) {
   );
 }
 
-// Otimizador via Proxy Externo (Ultra Rápido e Sem Erro 401)
 function ProgressiveImage({ src, alt, width = 400, className, style }: any) {
   const [isLoaded, setIsLoaded] = useState(false);
 
   let safeUrl = src || '';
-  // Limpa qualquer transformação antiga do Cloudinary (para garantir que pegamos a foto original)
   if (safeUrl.includes('cloudinary.com') && safeUrl.includes('/upload/')) {
      safeUrl = safeUrl.replace(/\/upload\/.*?(v\d+\/)/, '/upload/$1');
   }
 
-  // Passa pelo Proxy WSRV
   const encodedUrl = encodeURIComponent(safeUrl);
   const placeholderSrc = `https://wsrv.nl/?url=${encodedUrl}&w=50&blur=5&q=10&output=webp`;
   const finalSrc = `https://wsrv.nl/?url=${encodedUrl}&w=${width}&q=80&output=webp`;
@@ -152,12 +133,8 @@ function ProgressiveImage({ src, alt, width = 400, className, style }: any) {
         src={placeholderSrc}
         alt={alt}
         style={{
-          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-          objectFit: 'cover',
-          filter: isLoaded ? 'blur(0px)' : 'blur(10px)',
-          opacity: isLoaded ? 0 : 1,
-          transition: 'all 0.5s ease-out',
-          zIndex: 1
+          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover',
+          filter: isLoaded ? 'blur(0px)' : 'blur(10px)', opacity: isLoaded ? 0 : 1, transition: 'all 0.5s ease-out', zIndex: 1
         }}
       />
       <img
@@ -167,11 +144,8 @@ function ProgressiveImage({ src, alt, width = 400, className, style }: any) {
         onLoad={() => setIsLoaded(true)}
         onError={() => setIsLoaded(true)}
         style={{
-          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-          objectFit: 'cover',
-          opacity: isLoaded ? 1 : 0,
-          transition: 'opacity 0.5s ease-in',
-          zIndex: 2
+          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover',
+          opacity: isLoaded ? 1 : 0, transition: 'opacity 0.5s ease-in', zIndex: 2
         }}
       />
     </div>
@@ -206,10 +180,22 @@ export function Catalog() {
   const activeBrandParam = searchParams.get('marca');
   const brandTitle = activeBrandParam || 'Todos nossos Produtos';
 
+  // --- LÓGICA DE NAVEGAÇÃO DE BANNERS INICIALIZADA AQUI ---
+  const initialSearch = searchParams.get('busca') || searchParams.get('codigo') || '';
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [loadingMore, setLoadingMore] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas as Categorias');
+
+  // Controle de Paginação
+  const lastVisibleRef = useRef<any>(null);
+  const hasMoreRef = useRef<boolean>(true);
+  const observerRef = useRef<HTMLDivElement>(null);
+
+  // Mémoria do Embaralhador Inteligente
+  const orderRef = useRef<string[]>([]);
 
   const [selectedProduct, setSelectedProduct] = useState<DisplayItem | null>(null);
   const [kitQuantity, setKitQuantity] = useState(0);
@@ -235,7 +221,6 @@ export function Catalog() {
     }
   }, [selectedProduct]);
 
-  // Nova função otimizadora via Proxy
   const getOptimizedUrl = (url: string, width = 400) => {
     if (!url) return '';
     let safeUrl = url;
@@ -245,18 +230,86 @@ export function Catalog() {
     return `https://wsrv.nl/?url=${encodeURIComponent(safeUrl)}&w=${width}&q=80&output=webp`;
   };
 
-  useEffect(() => {
-    const unsubscribe = onSnapshot(collection(db, 'products'), (querySnapshot) => {
-      const productsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
-      setProducts(productsData);
-      setLoading(false);
-    }, (error) => {
-      console.error("Erro ao buscar produtos:", error);
-      setLoading(false);
-    });
+  const fetchProducts = async (isLoadMore = false) => {
+    const brandToFilter = activeBrandParam || 'Todas';
+    
+    let constraints: any[] = [];
+    if (brandToFilter !== 'Todas') constraints.push(where('brand', '==', brandToFilter));
+    if (selectedCategory !== 'Todas as Categorias') constraints.push(where('category', '==', selectedCategory));
 
-    return () => unsubscribe();
-  }, []);
+    const isSearching = searchTerm.trim().length > 0;
+    
+    if (!isSearching) {
+      constraints.push(limit(12)); 
+      if (isLoadMore && lastVisibleRef.current) {
+        constraints.push(startAfter(lastVisibleRef.current));
+      }
+    }
+
+    try {
+      if (!isLoadMore) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const q = query(collection(db, 'products'), ...constraints);
+      const snap = await getDocs(q);
+      const fetchedProducts = snap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
+
+      if (!isSearching) {
+         lastVisibleRef.current = snap.docs[snap.docs.length - 1];
+         hasMoreRef.current = snap.docs.length === 12;
+      } else {
+         hasMoreRef.current = false;
+      }
+
+      if (isLoadMore) {
+        setProducts(prev => {
+           const newIds = new Set(fetchedProducts.map(p => p.id));
+           const filteredPrev = prev.filter(p => !newIds.has(p.id));
+           return [...filteredPrev, ...fetchedProducts];
+        });
+      } else {
+        setProducts(fetchedProducts);
+      }
+    } catch (error) {
+      console.error("Erro ao buscar produtos:", error);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  // Garante que a barra de pesquisa seja atualizada caso a URL mude repentinamente (Back button)
+  useEffect(() => {
+    const busca = searchParams.get('busca');
+    const codigo = searchParams.get('codigo');
+    if (busca) setSearchTerm(busca);
+    else if (codigo) setSearchTerm(codigo);
+  }, [searchParams]);
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      lastVisibleRef.current = null;
+      hasMoreRef.current = true;
+      fetchProducts(false);
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [activeBrandParam, selectedCategory, searchTerm]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && hasMoreRef.current && !loadingMore && !loading) {
+         fetchProducts(true);
+      }
+    }, { threshold: 0.1 });
+
+    if (observerRef.current) observer.observe(observerRef.current);
+    
+    return () => observer.disconnect();
+  }, [loading, loadingMore]);
 
   const handleEnterBrand = (brandName: string) => {
     if (brandName === 'Todas') { setSearchParams({}); } 
@@ -265,36 +318,26 @@ export function Catalog() {
   };
 
   const filteredProducts = products.filter(product => {
-    const brandToFilter = activeBrandParam || 'Todas';
-
-    const parentMatchBrand = brandToFilter === 'Todas' || product.brand === brandToFilter;
-    const parentMatchCategory = selectedCategory === 'Todas as Categorias' || product.category === selectedCategory;
     const searchLower = searchTerm.toLowerCase();
-    const parentMatchSearch = (product.name || '').toLowerCase().includes(searchLower) || (product.cod || '').toLowerCase().includes(searchLower);
+    if (!searchLower) return true; 
 
-    let isMatch = parentMatchBrand && parentMatchCategory && parentMatchSearch;
+    const parentMatchSearch = (product.name || '').toLowerCase().includes(searchLower) || (product.cod || '').toLowerCase().includes(searchLower);
+    let isMatch = parentMatchSearch;
 
     if (!isMatch && product.isVariantWithoutKit && product.variants) {
       const variantMatches = product.variants.some(v => {
-        const vBrand = v.brand || product.brand;
-        const vCat = v.category || product.category;
         const vName = v.name || '';
         const vCod = v.cod || '';
-
-        const mBrand = brandToFilter === 'Todas' || vBrand === brandToFilter;
-        const mCat = selectedCategory === 'Todas as Categorias' || vCat === selectedCategory;
-        const mSearch = vName.toLowerCase().includes(searchLower) || vCod.toLowerCase().includes(searchLower) || parentMatchSearch;
-
-        return mBrand && mCat && mSearch;
+        return vName.toLowerCase().includes(searchLower) || vCod.toLowerCase().includes(searchLower);
       });
       isMatch = variantMatches;
     }
-
     return isMatch;
   });
 
   const displayProducts = useMemo(() => {
     const list: DisplayItem[] = [];
+    
     filteredProducts.forEach(p => {
        if (p.isVariantWithoutKit && p.variants && p.variants.length > 0) {
           list.push({ ...p, isParentCard: true, uid: p.id });
@@ -315,10 +358,16 @@ export function Catalog() {
        }
     });
 
-    for (let i = list.length - 1; i > 0; i--) {
+    const newItems = list.filter(item => !orderRef.current.includes(item.uid));
+
+    for (let i = newItems.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
+      [newItems[i], newItems[j]] = [newItems[j], newItems[i]];
     }
+
+    newItems.forEach(item => orderRef.current.push(item.uid));
+
+    list.sort((a, b) => orderRef.current.indexOf(a.uid) - orderRef.current.indexOf(b.uid));
 
     return list;
   }, [filteredProducts]);
@@ -340,10 +389,37 @@ export function Catalog() {
     setVariantsQuantities(newVariantsQuantities);
   };
 
+  // ==============================================================
+  // MAGIA DA NAVEGAÇÃO: ABERTURA DE MODAL AUTOMÁTICA E LIMPEZA
+  // ==============================================================
+  useEffect(() => {
+    const codigo = searchParams.get('codigo');
+    
+    // Se existe um código na URL e a lista de produtos acabou de ser populada
+    if (codigo && displayProducts.length > 0 && !selectedProduct) {
+      
+      const productToOpen = displayProducts.find(p => {
+         if (p.cod?.toLowerCase() === codigo.toLowerCase()) return true;
+         if (p.isStandaloneVariant && p.variantData?.cod?.toLowerCase() === codigo.toLowerCase()) return true;
+         if (p.variants?.some(v => v.cod?.toLowerCase() === codigo.toLowerCase())) return true;
+         return false;
+      });
+      
+      if (productToOpen) {
+        // Abre o modal do produto
+        handleOpenModal(productToOpen);
+        
+        // Remove o código da URL silenciosamente e limpa a barra de pesquisa
+        searchParams.delete('codigo');
+        setSearchParams(searchParams, { replace: true });
+        setSearchTerm(''); 
+      }
+    }
+  }, [displayProducts, searchParams, selectedProduct, setSearchParams]);
+
+
   const handleCloseModal = () => setSelectedProduct(null);
-  
   const handleKitChange = (delta: number) => setKitQuantity(prev => Math.max(0, prev + delta));
-  
   const handleVariantChange = (id: string, delta: number) => {
     setVariantsQuantities(prev => ({ ...prev, [id]: Math.max(0, (prev[id] || 0) + delta) }));
   };
@@ -444,10 +520,12 @@ export function Catalog() {
         <FindProducts><CategorySelect value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}><option>Todas as Categorias</option><option>Cabelo</option><option>Rosto</option><option>Corpo</option><option>Perfume</option><option>Kit</option></CategorySelect><SearchContainer><input type="text" placeholder="Buscar por nome ou código do produto..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></SearchContainer></FindProducts>
       </DesktopFilterContainer>
 
-      {/* --- GRID DE PRODUTOS --- */}
-      {loading ? (<p style={{ textAlign: 'center' }}>A carregar...</p>) : (
-        <ProductGrid>
-          {displayProducts.length > 0 ? (displayProducts.map(item => {
+      {/* --- GRID DE PRODUTOS COM SCROLL INFINITO --- */}
+      <ProductGrid>
+        {loading && displayProducts.length === 0 ? (
+           <p style={{ textAlign: 'center', gridColumn: '1/-1', padding: '2rem' }}>A carregar catálogo...</p>
+        ) : displayProducts.length > 0 ? (
+           displayProducts.map(item => {
              let btnText = "Ver mais";
              if (item.isVariantWithoutKit && item.isParentCard) btnText = "Ver Opções de Sabores";
              else if (item.variants && item.variants.length > 2 && !item.isStandaloneVariant) btnText = "Ver Kit e Variantes";
@@ -464,9 +542,21 @@ export function Catalog() {
                  </ProductInfo>
                </ProductCard>
              );
-          })) : (<p style={{ gridColumn: '1/-1', textAlign: 'center', padding: '2rem', color: '#666' }}>Nenhum produto encontrado.</p>)}
-        </ProductGrid>
-      )}
+          })
+        ) : (
+          <p style={{ gridColumn: '1/-1', textAlign: 'center', padding: '2rem', color: '#666' }}>Nenhum produto encontrado.</p>
+        )}
+
+        {/* --- A LINHA INVISÍVEL DO OBSERVADOR (Faz a paginação funcionar) --- */}
+        <div ref={observerRef} style={{ height: '20px', width: '100%', clear: 'both' }} />
+
+        {/* INDICADOR VISUAL DE CARREGAMENTO */}
+        {loadingMore && (
+           <div style={{ width: '100%', textAlign: 'center', gridColumn: '1/-1', padding: '1rem', color: 'var(--primary)', fontWeight: 'bold' }}>
+             Carregando mais produtos...
+           </div>
+        )}
+      </ProductGrid>
 
       {/* --- RENDERIZAÇÃO CONDICIONAL DOS MODAIS --- */}
       {selectedProduct && (

@@ -1,55 +1,39 @@
 import styled, { keyframes } from 'styled-components';
 
-// ==========================================
-// ANIMAÇÕES GERAIS
-// ==========================================
-
 const fadeIn = keyframes`
-  from { 
-    opacity: 0; 
-    transform: translateY(10px); 
-  }
-  to { 
-    opacity: 1; 
-    transform: translateY(0); 
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 `;
 
 const swipeAnim = keyframes`
-  0%, 100% { 
-    transform: translateX(0); 
-  }
-  50% { 
-    transform: translateX(10px); 
-  }
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(10px); }
 `;
 
-const bounceArrow = keyframes`
-  0%, 100% { 
-    transform: translateY(0); 
-  }
-  50% { 
-    transform: translateY(4px); 
-  }
+/* ANIMAÇÕES QUE FAZEM A SETA GIRAR E PULAR */
+const bounceDown = keyframes`
+  0%, 100% { transform: translateX(-50%) translateY(0) rotate(0deg); }
+  50% { transform: translateX(-50%) translateY(5px) rotate(0deg); }
 `;
 
-// ==========================================
-// ESTILOS GERAIS DA HOME
-// ==========================================
+const bounceUp = keyframes`
+  0%, 100% { transform: translateX(-50%) translateY(0) rotate(180deg); }
+  50% { transform: translateX(-50%) translateY(-5px) rotate(180deg); }
+`;
 
 export const HomeContainer = styled.div`
   width: 90%;
   max-width: 1400px;
-  padding-top: 100px;
+  padding-top: 50px;
   min-height: 100vh;
-  background-color: #fdfbfd; 
-  padding-bottom: 0;
+  background: #f8e2f6; 
   overflow-x: hidden;
   margin: 0 auto;
+  border-radius: 20px;
 
   @media (max-width: 900px) {
     width: 100%;
-    padding-top: 85px;
+    padding-top: 50px;
   }
 `;
 
@@ -64,10 +48,10 @@ export const FixedCatalogButton = styled.div`
   z-index: 100;
 
   button {
-    padding: 12px 28px;
+    padding: 5px;
     color: white;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 1.2rem;
     letter-spacing: 0.5px;
     border: none;
     border-radius: 50px;
@@ -84,47 +68,45 @@ export const FixedCatalogButton = styled.div`
 `;
 
 export const HeroSection = styled.section`
-  background: white;
-  padding: 4rem 2rem;
   text-align: center;
-  margin-bottom: 3rem;
   border-radius: 24px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.02);
   animation: ${fadeIn} 0.8s ease-out;
+  background: #f8e2f6; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
-  /* NOVO ESTILO PARA A IMAGEM DO LOGÓTIPO */
   .hero-logo {
-    max-width: 350px;
-    width: 90%;
-    height: auto;
-    margin: 0 auto 1.5rem auto;
-    display: block;
+    width: 85%;
+    height: 20vh;
     object-fit: cover;
-    border-radius: 50%;
 
-    @media (max-width: 600px) {
-      max-width: 250px;
-      margin-bottom: 1rem;
+    @media (max-width: 770px) {
+      width: 100%;
+      height: 15vh;
+      object-fit: cover;
+      padding: 0 5px;
+      margin-bottom: 15px;
+
     }
-  }
 
-  p {
-    font-size: 1.2rem;
-    color: #666;
-    max-width: 600px;
-    margin: 0 auto;
-    line-height: 1.6;
+    @media (max-width: 500px) {
+      width: 100%;
+      height: 10vh;
+      object-fit: contain;
+      padding: 0 10px;
+      margin-bottom: 15px;
+
+    }
   }
 `;
 
 export const SectionContainer = styled.section`
-  margin-bottom: 5rem;
-  padding: 0 1rem;
 
   h2 {
-    font-size: 2rem;
+    font-size: 1.8rem;
     color: #1a1a1a;
-    margin-bottom: 0.5rem;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -137,7 +119,7 @@ export const SectionContainer = styled.section`
     }
 
     @media (max-width: 600px) {
-      font-size: 1.5rem;
+      font-size: 1.4rem;
     }
   }
 `;
@@ -152,20 +134,15 @@ export const SwipeHint = styled.div`
     font-size: 0.85rem;
     color: var(--primary);
     font-weight: 600;
-    margin-bottom: 1.5rem;
     animation: ${swipeAnim} 1.5s infinite ease-in-out;
   }
 `;
-
-// ==========================================
-// CARDS E VITRINE DA HOME
-// ==========================================
 
 export const ProductSlider = styled.div`
   display: flex;
   gap: 2rem;
   overflow-x: auto;
-  padding: 1rem 0.5rem 2.5rem;
+  padding: 1rem 0.5rem 1rem;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
 
@@ -183,16 +160,18 @@ export const ProductSlider = styled.div`
 `;
 
 export const HomeCard = styled.div`
-  flex: 0 0 320px;
+  flex: 0 0 380px; 
   background: white;
-  border-radius: 20px;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-  transition: all 0.4s ease;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+  transition: all 0.3s ease;
   scroll-snap-align: start;
-  border: 1px solid rgba(0,0,0,0.03);
+  border: 1px solid #f0f0f0;
   display: flex;
   flex-direction: column;
+  cursor: pointer;
+  
 
   @media (max-width: 768px) {
     flex: 0 0 85vw;
@@ -200,21 +179,26 @@ export const HomeCard = styled.div`
   }
 
   &:hover {
-    transform: translateY(-10px);
+    transform: translateY(-5px);
     box-shadow: 0 20px 40px rgba(0,0,0,0.1);
     border-color: #7f07f040;
   }
 
   .video-wrapper {
-    position: relative;
-    height: 400px;
-    background: #f8f8f8;
-    overflow: hidden;
+    width: 100%;
+    height: 350px;
+    padding: 15px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
     video { 
-      width: 100%; 
-      height: 100%; 
-      object-fit: cover; 
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s;
+
     }
   }
 
@@ -241,48 +225,184 @@ export const HomeCard = styled.div`
     opacity: 1; 
   }
 
-  img {
+  .img-wrapper {
     width: 100%; 
-    height: 320px; 
-    object-fit: contain;
-    padding: 20px; 
+    height: 300px; 
     background: white; 
-    transition: transform 0.5s;
+    padding: 15px;
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+
+    img { 
+      width: 100%; 
+      height: 100%; 
+      object-fit: cover; 
+      transition: transform 0.5s; 
+      border-radius: 8px;
+    }
   }
 
-  &:hover img { 
+  &:hover .img-wrapper img { 
     transform: scale(1.05); 
   }
 
   .info {
-    padding: 1.5rem; 
+ 
     flex: 1; 
     display: flex; 
     flex-direction: column; 
     text-align: center;
+    gap: 0.5rem;
 
     h3 { 
       font-size: 1.2rem; 
       font-weight: 700; 
       color: #1a1a1a; 
-      margin-bottom: 0.8rem; 
       line-height: 1.3; 
     }
 
     p { 
-      font-size: 0.9rem; 
+      font-size: 1rem; 
       color: #777; 
-      line-height: 1.5; 
-      margin-bottom: 1.5rem; 
-      height: 45px; 
-      overflow: hidden; 
+      line-height: 1; 
+      height: 80px; 
+      overflow: auto; 
+      padding: 5px;
     }
+  }
+`;
+
+export const CatalogHomeCard = styled.div`
+  flex: 0 0 280px; 
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+  transition: all 0.3s ease;
+  scroll-snap-align: start;
+  border: 1px solid #f0f0f0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+
+  @media (max-width: 768px) {
+    flex: 0 0 75vw;
+    min-width: 75vw;
+  }
+
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    border-color: var(--primary);
+  }
+
+  .img-wrapper {
+    width: 100%;
+    height: 250px;
+    padding: 15px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s;
+    }
+  }
+
+  &:hover .img-wrapper img {
+    transform: scale(1.08);
+  }
+
+  .info {
+    padding: 1.2rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    
+    h3 {
+      font-size: 1.1rem;
+      color: #222;
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .desc {
+      font-size: 0.85rem;
+      color: #777;
+      margin-bottom: 1rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .price-action {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .price {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--primary);
+      }
+
+      .buy-btn {
+        background: #f8f0ff;
+        color: var(--primary);
+        border: none;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s;
+
+        &:hover {
+          background: var(--primary);
+          color: white;
+        }
+      }
+    }
+  }
+`;
+
+export const PriceTag = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border-radius: 12px;
+  border: 1px dashed #f8e2f6; 
+  margin-top: auto; 
+  
+  .label {
+    font-size: 0.8rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .value {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--primary);
   }
 `;
 
 export const VerMaisButton = styled.button`
   margin-top: auto; 
-  padding: 0.8rem; 
+  padding: 0.3rem; 
   background: #f8f0ff; 
   border: 1px solid #7f07f020;
   color: #7f07f0; 
@@ -317,18 +437,20 @@ export const BrandCardsContainer = styled.div`
 `;
 
 export const BrandVideoCard = styled.div`
-  flex: 0 0 350px; 
+  flex: 0 0 550px; 
   background: white; 
-  border-radius: 20px; 
   overflow: hidden;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); 
   cursor: pointer; 
-  transition: 0.3s;
+  transition: 0.3s; 
   scroll-snap-align: start;
+  text-align: center;
+  border-radius: 20px; 
 
-  @media (max-width: 768px) {
-    flex: 0 0 85vw;
-    min-width: 85vw;
+
+  @media (max-width: 768px) { 
+    flex: 0 0 85vw; 
+    min-width: 85vw; 
   }
 
   &:hover { 
@@ -337,22 +459,20 @@ export const BrandVideoCard = styled.div`
   }
 
   .video-wrapper { 
-    height: 480px; 
-
+    height: 380px; 
     video { 
       width: 100%; 
       height: 100%; 
       object-fit: cover; 
+      border-radius: 20px; 
     } 
   }
 
   .info { 
     padding: 1.5rem; 
-
     h3 { 
       margin-bottom: 0.5rem; 
     } 
-
     p { 
       color: #777; 
       font-size: 0.9rem; 
@@ -390,10 +510,6 @@ export const VideoContainer = styled.div`
     cursor: pointer; 
   }
 `;
-
-// ==========================================
-// AVALIAÇÕES E FOOTER DA PÁGINA
-// ==========================================
 
 export const ReviewsSection = styled.section`
   padding: 5rem 1rem; 
@@ -442,56 +558,167 @@ export const ReviewCard = styled.div`
   }
 `;
 
-export const FooterContainer = styled.footer`
-  background: #0a0a0a; 
-  color: white; 
-  padding: 5rem 2rem 2rem; 
-  border-radius: 40px 40px 0 0;
+export const FooterContainer = styled.footer<{ $isAtBottom?: boolean }>`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding-bottom: 50px; 
 
-  .footer-content { 
-    max-width: 1200px; 
-    margin: 0 auto; 
-    display: grid; 
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
-    gap: 4rem; 
+  
+  /* &::before {
+    content: '▼';
+    position: absolute;
+    top: -20px; 
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    background: var(--primary);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    pointer-events: none;
+    z-index: 10;
+    animation: ${props => props.$isAtBottom ? bounceUp : bounceDown} 1.5s infinite;
+  } */
+
+  .scrollable-area {
+    width: 80%;
+    max-width: 1400px;
+    overflow-y: hidden;
+    padding: 1rem 1.5rem;
+    color: crimson;
+    background: #ff00004d;
+    border-radius: 15px ; 
+    transition: border-color 0.3s ease;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    &::-webkit-scrollbar { 
+      width: 4px; 
+    }
+    &::-webkit-scrollbar-thumb { 
+      background: #333; 
+      border-radius: 4px; 
+    }
+
+    @media (max-width: 768px) { 
+      width: 100%
+    }
+
+    @media (max-width: 400px) { 
+      padding: 0.3rem 0.3rem;
+    }
+
+  }
+
+  #column1{
+    width: 50%;
+    border-radius: 6px;
+    
+    span{
+      width: 100%;
+    }
+
+  }
+
+  .columns {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 50%;
   }
 
   .column {
-    h3 { 
-      color: #7f07f0; 
-      margin-bottom: 1.5rem; 
-      font-size: 1.2rem; 
-      text-transform: uppercase; 
-      letter-spacing: 2px; 
+    width: 60%;
+    text-align: center;
+    span{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+
+      h6 {
+        color: #f007a2;
+        font-size: 0.9rem;
+
+        @media (max-width: 500px) { 
+          font-size: 0.7rem;       
+        }
+      }
+
+      img{
+        width: 100px;
+
+        @media (max-width: 400px) { 
+          width: 90px;
+        }
+      }
+
+      padding-bottom: 5px;
     }
 
-    p, a { 
-      color: #999; 
-      font-size: 0.95rem; 
-      line-height: 1.8; 
+    h3 { 
+      color: #f007a2; 
+      margin-bottom: 0.3rem; 
+      font-size: 1.1rem; 
+      text-transform: uppercase; 
+      letter-spacing: 1px; 
+
+      @media (max-width: 400px) { 
+        font-size: 0.8rem;
+      }
+    }
+
+    .social-links {
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+    }
+    
+    p { 
+      color: crimson; 
+      font-size: 0.85rem; 
+      line-height: 1.2; 
       text-decoration: none; 
       transition: 0.2s; 
-    }
 
+      @media (max-width: 530px) { 
+        font-size: 0.7rem; 
+      }
+    }
+    
     a:hover { 
-      color: #7f07f0; 
+      color: #f007a2; 
       padding-left: 5px; 
     }
   }
 
   .footer-bottom { 
-    margin-top: 5rem; 
-    padding-top: 2rem; 
-    border-top: 1px solid #1a1a1a; 
+    border-top: 3px solid #1a1a1a; 
     text-align: center; 
-    color: #555; 
-    font-size: 0.85rem; 
+    color: #0a0a0a; 
+    font-size: 1rem; 
+
+    @media (max-width: 530px) { 
+      font-size: 0.8rem; 
+    }
+  }
+
+  .security-badges{
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
   }
 `;
-
-// ==========================================
-// ESTILOS DOS MODAIS DE PRODUTO
-// ==========================================
 
 export const ModalOverlay = styled.div`
   position: fixed; 
@@ -532,73 +759,59 @@ export const ModalContent = styled.div<{ $modalColor?: string; $kitMode?: boolea
   }
 `;
 
-// ==========================================
-// ESTRUTURA DO MODAL NO MOBILE
-// ==========================================
-
 export const ModalMobileHeader = styled.div`
   display: none;
 
   @media (max-width: 1024px) {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
     position: fixed;
-    top: 15px;
-    left: 50%;
-    transform: translateX(-50%);
+    top: 15px; 
+    left: 50%; 
+    transform: translateX(-50%); 
     width: 95%; 
-    z-index: 99999;
+    z-index: 99999; 
     pointer-events: none; 
     
-    & > * {
+    & > * { 
       pointer-events: auto; 
     }
   }
 `;
 
 export const ModalWhatsAppButton = styled.a`
-  display: flex;
+  display: flex; 
   background-color: #25D366; 
   color: #ffffff; 
   border: 2px solid #ffffff; 
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  align-items: center;
+  width: 42px; 
+  height: 42px; 
+  border-radius: 50%; 
+  align-items: center; 
   justify-content: center;
-  font-size: 1.5rem;
-  cursor: pointer;
+  font-size: 1.5rem; 
+  cursor: pointer; 
   box-shadow: 0 4px 15px rgba(0,0,0,0.5); 
-  transition: transform 0.2s;
   text-decoration: none;
-  
-  &:active {
-    transform: scale(0.9);
-  }
 `;
 
 export const MobileCloseButton = styled.button`
   display: none;
 
   @media (max-width: 1024px) {
-    display: flex;
+    display: flex; 
     background-color: #2c2c2c; 
     color: #ffffff; 
     border: 2px solid #ffffff; 
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    align-items: center;
-    justify-content: center;
-    font-size: 2.2rem;
-    cursor: pointer;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.5); 
-    transition: transform 0.2s;
-    
-    &:active {
-      transform: scale(0.9);
-    }
+    width: 42px; 
+    height: 42px; 
+    border-radius: 50%; 
+    align-items: center; 
+    justify-content: center; 
+    font-size: 2.2rem; 
+    cursor: pointer; 
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
   }
 `;
 
@@ -647,15 +860,13 @@ export const LeftColumn = styled.div<{ $isSmall?: boolean }>`
       margin: 0; 
       flex: none; 
       padding: 1.5rem; 
-      box-sizing: border-box;
+      box-sizing: border-box; 
       border-radius: 0 0 20px 20px; 
     } 
-    
-    img {
-      width: 100%;
-      height: 100%;
+
+    img { 
       object-fit: cover; 
-      border-radius: 12px;
+      border-radius: 12px; 
       box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
     }
   }
@@ -665,11 +876,10 @@ export const RightColumn = styled.div<{ $padLarge?: boolean }>`
   flex: 1; 
   display: flex; 
   flex-direction: column; 
-  gap: 0.5rem;
-  height: 100%;
+  gap: 0.5rem; 
+  height: 100%; 
   overflow: hidden; 
-  
-  padding: ${props => props.$padLarge ? '1rem 1.5rem 1.5rem 0' : '3rem 1rem 1rem 0'};
+  padding: ${props => props.$padLarge ? '1rem 1.5rem 1.5rem 0' : '3rem 1rem 1rem 0'}; 
   position: relative;
 
   @media (max-width: 1024px) { 
@@ -677,13 +887,13 @@ export const RightColumn = styled.div<{ $padLarge?: boolean }>`
     overflow: visible !important; 
     height: auto !important; 
     padding-bottom: 140px; 
-    flex: none;
+    flex: none; 
   }
 `;
 
 export const CloseButtonWrapper = styled.div`
-  display: flex;
-  justify-content: flex-end;
+  display: flex; 
+  justify-content: flex-end; 
   flex-shrink: 0;
 
   @media (max-width: 1024px) { 
@@ -705,39 +915,23 @@ export const CloseButton = styled.button`
   transition: all 0.2s; 
   background: #967c7c;
 
-  &.absolute {
-    position: absolute;
-    top: 5px;
-    right: 15px;
-    z-index: 20;
-
-    @media (max-width: 1024px) { 
-      display: none; 
-    }
-  }
-
   &:hover { 
     background: #e0e0e0; 
     color: #000; 
   }
 `;
 
-// ==========================================
-// ESTILOS DOS BLOCOS INTERNOS DOS MODAIS
-// ==========================================
-
 export const ModalInfoBox = styled.div<{ $bgColor?: string }>`
-  background: #f8e2f6;
-  border-radius: 16px;
-  padding: 1.5rem;
-  text-align: center;
-  width: 100%;
+  background: #f8e2f6; 
+  border-radius: 16px; 
+  padding: 1.5rem; 
+  text-align: center; 
+  width: 100%; 
   overflow-y: auto;
 
   &::-webkit-scrollbar { 
     width: 6px; 
-  }
-  
+  } 
   &::-webkit-scrollbar-thumb { 
     background-color: #ccc; 
     border-radius: 4px; 
@@ -766,14 +960,14 @@ export const ModalInfoBox = styled.div<{ $bgColor?: string }>`
 `;
 
 export const ModalTitle = styled.h2`
-  color: var(--text-primary);
-  margin: 0 0 10px 0;
+  color: var(--text-primary); 
+  margin: 0 0 10px 0; 
   font-size: 1.6rem;
 `;
 
 export const ModalDescription = styled.p`
-  color: var(--text-secondary);
-  margin: 0;
+  color: var(--text-secondary); 
+  margin: 0; 
   line-height: 1.5;
 `;
 
@@ -804,8 +998,7 @@ export const SelectionList = styled.div<{ $hasScroll?: boolean }>`
 
   &::-webkit-scrollbar { 
     width: 6px; 
-  }
-  
+  } 
   &::-webkit-scrollbar-thumb { 
     background-color: #ccc; 
     border-radius: 4px; 
@@ -921,11 +1114,6 @@ export const VariantBalloon = styled.span<{ $bgColor?: string; $isPrice?: boolea
   font-weight: ${props => props.$isPrice ? 'bold' : 'normal'}; 
   color: ${props => props.$isPrice ? 'var(--primary)' : 'var(--text-primary)'}; 
   box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-
-  @media (max-width: 450px) { 
-    font-size: ${props => props.$isPrice ? '1rem' : '1rem'}; 
-    padding: 3px; 
-  }
 `;
 
 export const VariantMainBox = styled.div<{ $bgColor?: string }>`
@@ -979,10 +1167,6 @@ export const VariantAddBtn = styled.button`
   }
 `;
 
-// ==========================================
-// ESTILOS DO FOOTER, COMPRA E SCROLL ANIMADO
-// ==========================================
-
 export const QuantityControl = styled.div`
   display: flex; 
   align-items: center; 
@@ -1024,17 +1208,17 @@ export const TotalFooter = styled.div<{ $bgColor?: string; $alignEnd?: boolean }
   border-top: 3px solid #eee; 
   position: sticky; 
   bottom: 0; 
-  z-index: 10;
-  border-radius: 8px;
-  padding: 0.5rem;
-  background-color: #f8e2f6;
-  margin-top: auto;
+  z-index: 10; 
+  border-radius: 8px; 
+  padding: 0.5rem; 
+  background-color: #f8e2f6; 
+  margin-top: auto; 
   flex-shrink: 0; 
   display: flex; 
   justify-content: space-between; 
   align-items: ${props => props.$alignEnd ? 'flex-end' : 'center'}; 
   width: 100%;
-  
+
   @media (max-width: 1024px) { 
     position: fixed; 
     bottom: 0; 
@@ -1148,7 +1332,7 @@ export const MobileScrollIndicator = styled.div<{ $hide?: boolean }>`
     opacity: ${props => props.$hide ? 0 : 1}; 
     transition: opacity 0.3s ease;
 
-    .arrow {
+    .arrow { 
       background: var(--primary); 
       color: white; 
       width: 28px; 
@@ -1159,7 +1343,7 @@ export const MobileScrollIndicator = styled.div<{ $hide?: boolean }>`
       justify-content: center; 
       font-size: 11px; 
       box-shadow: 0 2px 6px rgba(0,0,0,0.3); 
-      animation: ${bounceArrow} 1.5s infinite; 
+      animation:  1.5s infinite; 
     }
   }
 `;
